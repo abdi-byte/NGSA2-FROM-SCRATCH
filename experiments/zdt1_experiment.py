@@ -29,6 +29,7 @@ def main() -> None:
         seed=SEED,
     )
     output_path = Path(__file__).resolve().parents[1] / "results" / "zdt1_pareto_front.png"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     front = np.array([individual.objectives for individual in result.first_front])
     true_f1 = np.linspace(0.0, 1.0, 300)
     plt.figure(figsize=(8, 5))
