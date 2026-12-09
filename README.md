@@ -100,7 +100,26 @@ python experiments/toy_experiment.py
 python experiments/zdt1_experiment.py
 ```
 
-The plots are saved as `results/toy_pareto_front.png` and `results/zdt1_pareto_front.png`. Population size, generation count, and seed are constants near the top of the ZDT1 experiment and arguments in the toy experiment.
+The plots are saved as `results/toy_pareto_front.png` and `results/zdt1_pareto_front.png`. Population size, generation count, and seed are specified in the experiment scripts.
+
+## Running on macOS or Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest
+python experiments/toy_experiment.py
+python experiments/zdt1_experiment.py
+```
+
+## Research status and limitations
+
+This is an educational continuous, unconstrained minimisation baseline, not yet a validated research-grade optimiser. The next steps are comparison against pymoo using matched evaluation budgets, multiple random seeds, hypervolume and IGD, and reporting runtime and variability. Discrete actions and hard constraints require additional modelling before use in cyber-defence experiments.
+
+## References
+
+- Deb, Pratap, Agarwal and Meyarivan (2002), A fast and elitist multiobjective genetic algorithm: NSGA-II. DOI: 10.1109/4235.996017.
 
 ## Suggested study order
 
