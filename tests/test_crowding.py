@@ -22,3 +22,9 @@ def test_constant_objective_does_not_divide_by_zero():
     front = [Individual([i], [float(i), 1.0]) for i in range(4)]
     assign_crowding_distance(front)
     assert all(individual.crowding_distance >= 0 for individual in front)
+
+
+def test_constant_objective_does_not_create_arbitrary_boundary_points():
+    front = [Individual([i], [1.0, 1.0]) for i in range(4)]
+    assign_crowding_distance(front)
+    assert all(individual.crowding_distance == 0.0 for individual in front)
