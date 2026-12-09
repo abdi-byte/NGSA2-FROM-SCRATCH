@@ -22,6 +22,7 @@ def main() -> None:
         seed=7,
     )
     output_path = Path(__file__).resolve().parents[1] / "results" / "toy_pareto_front.png"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     objectives = [individual.objectives for individual in result.population]
     front_objectives = [individual.objectives for individual in result.first_front]
     plt.figure(figsize=(8, 5))
@@ -34,7 +35,7 @@ def main() -> None:
     plt.tight_layout()
     plt.savefig(output_path, dpi=160)
     plt.close()
-    print(f"Generations: {100}")
+    print("Generations: 100")
     print(f"Population size: {len(result.population)}")
     print(f"First Pareto front size: {len(result.first_front)}")
     print(f"Saved plot: {output_path}")

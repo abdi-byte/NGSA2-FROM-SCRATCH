@@ -1,6 +1,7 @@
 """Complete NSGA-II algorithm."""
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import Callable, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -35,8 +36,8 @@ def initialise_population(
         raise ValueError("Population size must be at least two")
     variables = []
     for lower, upper in bounds:
-        if lower > upper:
-            raise ValueError("Each lower bound must not exceed its upper bound")
+        if not isfinite(lower) or not isfinite(upper) or lower > upper:
+            raise ValueError("Bounds must be finite and ordered")
         variables.append((lower, upper))
     return [
         Individual([rng.uniform(lower, upper) for lower, upper in variables])
@@ -44,11 +45,19 @@ def initialise_population(
     ]
 
 
-def evaluate_population(population: Sequence[Individual], objective_function: ObjectiveFunction) -> None:
+def evaluate_population(
+    population: Sequence[Individual], objective_function: ObjectiveFunction,
+    num_objectives: Optional[int] = None,
+) -> None:
     """Evaluate and store objectives for every individual."""
 
     for individual in population:
-        individual.objectives = [float(value) for value in objective_function(individual.variables)]
+        values = [float(value) for value in objective_function(individual.variables)]
+        if not values or (num_objectives is not None and len(values) != num_objectives):
+            raise ValueError("Objective function returned an unexpected number of objectives")
+        if not all(isfinite(value) for value in values):
+            raise ValueError("Objective values must be finite")
+        individual.objectives = values
 
 
 def prepare_population(population: List[Individual]) -> List[List[Individual]]:
@@ -109,7 +118,7 @@ def create_offspring(
         offspring.append(Individual(child_one))
         if len(offspring) < len(population):
             offspring.append(Individual(child_two))
-    evaluate_population(offspring, objective_function)
+    evaluate_population(offspring, objective_function, len(population[0].objectives))
     return offspring
 
 
@@ -134,9 +143,15 @@ def nsga2(
         raise ValueError("Variable and objective counts must be positive")
     if generations < 0:
         raise ValueError("generations cannot be negative")
+    if not 0 <= crossover_probability <= 1:
+        raise ValueError("crossover_probability must be in [0, 1]")
+    if mutation_probability is not None and not 0 <= mutation_probability <= 1:
+        raise ValueError("mutation_probability must be in [0, 1]")
+    if not all(isfinite(eta) and eta >= 0 for eta in (crossover_eta, mutation_eta)):
+        raise ValueError("Distribution indices must be finite and non-negative")
     rng = np.random.default_rng(seed)
     population = initialise_population(population_size, bounds, rng)
-    evaluate_population(population, objective_function)
+    evaluate_population(population, objective_function, num_objectives)
     prepare_population(population)
     history: List[List[List[float]]] = [[list(individual.objectives) for individual in population]]
 
