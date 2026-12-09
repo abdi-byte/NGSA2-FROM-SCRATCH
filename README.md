@@ -1,110 +1,67 @@
+![NSGA-II From Scratch — evolutionary multi-objective optimisation](docs/images/nsga2-banner.svg)
+
 # NSGA-II From Scratch
 
-This repository is a readable Python implementation of the Non-dominated Sorting Genetic Algorithm II (NSGA-II) for continuous, multi-objective minimisation problems. It is intended as a university research mini-project: the algorithm is implemented directly rather than hidden behind an optimisation library.
+A modular Python implementation of the **Non-dominated Sorting Genetic Algorithm II (NSGA-II)** for continuous multi-objective minimisation, developed as an educational research project.
 
-## What is multi-objective optimisation?
+The optimisation algorithm is implemented directly using NumPy, rather than delegated to a specialised optimisation library. The repository includes mathematical benchmark problems, visualisations, deterministic random seeds and automated correctness tests.
 
-A multi-objective problem has several objectives to minimise or maximise at once. Objectives can conflict: improving one may worsen another. There is usually no single solution that is best in every objective, so the useful answer is a set of balanced trade-offs.
+[![Tests](https://github.com/abdi-byte/NGSA2-FROM-SCRATCH/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/abdi-byte/NGSA2-FROM-SCRATCH/actions/workflows/tests.yml)
 
-## Pareto dominance
+[Results](#experimental-results) · [Algorithm](#how-it-works) · [Quick start](#quick-start) · [Source code](#repository-structure) · [Study guide](docs/study-guide.md)
 
-For minimisation, solution A dominates solution B when A is no worse than B in every objective and strictly better in at least one objective. If each solution is better in a different objective, neither dominates the other.
+## Experimental results
 
-## Pareto optimality and the Pareto front
+### 01 — Toy optimisation problem
 
-A solution is Pareto-optimal when no feasible solution dominates it. The set of Pareto-optimal solutions is the Pareto set in decision space. Their objective values form the Pareto front in objective space.
+The objectives are to minimise f₁(x) = x² and f₂(x) = (x − 2)² for x ∈ [−1, 3]. Their minima occur at different values, so the optimal trade-offs lie at x ∈ [0, 2].
 
-## Why NSGA-II?
+![Toy problem Pareto front showing the trade-off between two quadratic objectives](results/toy_pareto_front.png)
 
-NSGA-II combines two ideas:
+The red points represent the non-dominated solutions returned by the original experiment. The curve illustrates why a multi-objective optimiser returns a set of trade-offs instead of one universal optimum.
 
-1. **Pareto rank**: non-dominated sorting gives rank 0 to the current best trade-offs and higher ranks to progressively dominated solutions. This encourages convergence toward good objective values.
-2. **Crowding distance**: solutions in the same front are rewarded for being far from their neighbours. This preserves diversity across the trade-off curve.
+### 02 — ZDT1 benchmark
 
-## Algorithm flow
+ZDT1 is a standard continuous bi-objective benchmark with a known analytical Pareto front. It is more challenging than the one-variable toy problem.
 
-```text
-Initial population
-        |
-Evaluate objectives
-        |
-Fast non-dominated sorting
-        |
-Crowding distance
-        |
-Binary tournament selection
-        |
-SBX crossover + polynomial mutation
-        |
-Evaluate offspring
-        |
-Parents + offspring
-        |
-Fast non-dominated sorting
-        |
-Environmental selection
-        |
-Next generation
-```
+![ZDT1 experiment showing the computed front in red and the analytical reference front in black](results/zdt1_pareto_front.png)
 
-### Fast non-dominated sorting
+The red points visually approach the analytical reference curve, f₂ = 1 − √f₁. This is encouraging qualitative evidence, not a quantitative claim of accuracy or superiority.
 
-For every solution `p`, the algorithm stores the solutions that `p` dominates and a domination count: how many solutions dominate `p`. Every solution with count zero belongs to the first front. Once that front is known, its influence is removed from the dominated solutions, revealing the next front. This repeats until every solution has a rank.
+| Setting | Toy problem | ZDT1 |
+| --- | ---: | ---: |
+| Decision variables | 1 | 30 |
+| Objectives | 2 | 2 |
+| Population size | 80 | 100 |
+| Generations | 100 | 200 |
+| Random seed | 7 | 7 |
 
-### Crowding distance
+These are the settings in the original experiment scripts. The figures are preserved outputs from the initial implementation; regenerate them with the commands below for the current code.
 
-For each objective, a front is sorted by objective value. Its two boundary solutions receive infinite distance so they are retained as edge points. Each interior solution receives the normalised distance between its neighbours; contributions are summed over objectives. Larger distance is preferred when ranks are equal.
+## How it works
 
-### Genetic operators
+Multi-objective optimisation seeks solutions to conflicting objectives. For minimisation, A dominates B if A is no worse in every objective and strictly better in at least one. A Pareto-optimal solution has no feasible dominator; its objective vector lies on the Pareto front.
 
-- **SBX (simulated binary crossover)** creates children around two real-valued parents, with `eta` controlling spread. Larger `eta` concentrates children closer to the parents.
-- **Polynomial mutation** perturbs each variable with a configurable probability, also using `eta` to control how local the perturbation is. Every result is clipped to its variable bounds.
+![NSGA-II workflow from population initialisation through genetic operators, elitist selection and final front](docs/images/nsga2-workflow.svg)
 
-A single NumPy random generator is created for each run. Passing the same seed therefore reproduces the same initial population and evolutionary decisions.
+| Component | Role |
+| --- | --- |
+| Non-dominated sorting | Assigns candidates to successive Pareto fronts. |
+| Crowding distance | Preserves diversity across each front. |
+| Binary tournament | Prefers lower rank, then higher crowding distance. |
+| Simulated binary crossover (SBX) | Recombines real-valued parent variables. |
+| Polynomial mutation | Introduces bounded variation. |
+| Environmental selection | Retains the best-ranked and most diverse candidates from parents and offspring. |
 
-## Experiments
+The optimiser uses a single seeded NumPy random generator for each run. Objectives are minimised; a maximisation objective can be negated when defining the objective function.
 
-### Toy problem
+## Quick start
 
-The one-variable problem minimises:
-
-```text
-f1(x) = x^2
-f2(x) = (x - 2)^2
-```
-
-with `x` in `[-1, 3]`. The two objectives pull the solution toward different values of `x`, making the trade-off easy to inspect.
-
-### ZDT1
-
-ZDT1 uses 30 variables in `[0, 1]` by default:
-
-```text
-f1(x) = x1
-g(x) = 1 + 9 * sum(x2...xn) / (n - 1)
-f2(x) = g * (1 - sqrt(f1 / g))
-```
-
-Its analytical Pareto front is `f2 = 1 - sqrt(f1)` for `f1` in `[0, 1]`.
-
-## Running on Windows PowerShell
-
-From this folder:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m pytest
-python experiments/toy_experiment.py
-python experiments/zdt1_experiment.py
-```
-
-The plots are saved as `results/toy_pareto_front.png` and `results/zdt1_pareto_front.png`. Population size, generation count, and seed are specified in the experiment scripts.
-
-## Running on macOS or Linux
+**macOS / Linux**
 
 ```bash
+git clone https://github.com/abdi-byte/NGSA2-FROM-SCRATCH.git
+cd NGSA2-FROM-SCRATCH
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -113,31 +70,76 @@ python experiments/toy_experiment.py
 python experiments/zdt1_experiment.py
 ```
 
-## Research status and limitations
+**Windows PowerShell**
 
-This is an educational continuous, unconstrained minimisation baseline, not yet a validated research-grade optimiser. The next steps are comparison against pymoo using matched evaluation budgets, multiple random seeds, hypervolume and IGD, and reporting runtime and variability. Discrete actions and hard constraints require additional modelling before use in cyber-defence experiments.
+```powershell
+git clone https://github.com/abdi-byte/NGSA2-FROM-SCRATCH.git
+cd NGSA2-FROM-SCRATCH
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pytest
+python experiments/toy_experiment.py
+python experiments/zdt1_experiment.py
+```
+
+The experiment scripts write PNG figures to `results/`. GitHub Actions runs the test suite on Python 3.11 and 3.12.
+
+### Use the optimiser
+
+```python
+from nsga2 import nsga2
+from problems.toy_problem import toy_objectives
+
+result = nsga2(
+    toy_objectives,
+    num_variables=1,
+    num_objectives=2,
+    bounds=[(-1.0, 3.0)],
+    population_size=80,
+    generations=100,
+    seed=7,
+)
+
+for individual in result.first_front:
+    print(individual.variables, individual.objectives)
+```
+
+The result contains the final population, its first non-dominated front and objective-value history.
+
+## Repository structure
+
+```text
+nsga2/          # Optimisation engine
+  algorithm.py  # Main evolutionary loop
+  individual.py # Candidate representation
+  dominance.py  # Pareto comparison
+  sorting.py    # Non-dominated sorting
+  crowding.py   # Diversity calculation
+  selection.py  # Parent selection
+  operators.py  # Crossover and mutation
+problems/       # Toy and ZDT1 objective functions
+experiments/    # Reproducible plotting scripts
+tests/          # Unit and regression tests
+results/        # Experiment figures
+docs/           # Technical illustrations and study guide
+.github/        # Automated test workflow
+main.py         # Toy experiment entry point
+```
+
+## Research status
+
+The project is an educational baseline for continuous, unconstrained minimisation. It is not yet a fully validated research-grade optimiser.
+
+- [x] Implement the core NSGA-II algorithm.
+- [x] Visualise the toy problem and ZDT1.
+- [x] Add automated unit and regression tests.
+- [ ] Compare against pymoo using matched evaluation budgets.
+- [ ] Evaluate hypervolume, IGD, runtime and variation across multiple seeds.
+- [ ] Expand benchmark coverage to more diverse Pareto fronts.
 
 ## References
 
-- Deb, Pratap, Agarwal and Meyarivan (2002), A fast and elitist multiobjective genetic algorithm: NSGA-II. DOI: 10.1109/4235.996017.
+Deb, K., Pratap, A., Agarwal, S. and Meyarivan, T. (2002). *A fast and elitist multiobjective genetic algorithm: NSGA-II*. IEEE Transactions on Evolutionary Computation, 6(2), 182–197. [DOI: 10.1109/4235.996017](https://doi.org/10.1109/4235.996017).
 
-## Suggested study order
-
-1. Read `nsga2/dominance.py` and `nsga2/sorting.py` to understand ranks.
-2. Trace `nsga2/crowding.py` and `nsga2/selection.py` to see how diversity affects selection.
-3. Read `nsga2/algorithm.py`, especially `environmental_selection` and `create_offspring`.
-4. Compare `problems/toy_problem.py` and `problems/zdt1.py` with the plots.
-5. Use the tests as small executable examples of each rule.
-
-## Project structure
-
-```text
-README.md
-requirements.txt
-main.py
-nsga2/             # algorithm components
-problems/          # objective functions
-experiments/       # runnable plotting scripts
-tests/             # focused correctness tests
-results/           # generated plots
-```
+Zitzler, E., Deb, K. and Thiele, L. (2000). *Comparison of multiobjective evolutionary algorithms: empirical results*. Evolutionary Computation, 8(2), 173–195. [DOI: 10.1162/106365600568202](https://doi.org/10.1162/106365600568202).
