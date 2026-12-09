@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from nsga2.algorithm import environmental_selection, nsga2
 from nsga2.individual import Individual
@@ -29,3 +30,22 @@ def test_algorithm_runs_and_seed_reproduces_result():
     assert len(first.history) == 6
     assert [ind.variables for ind in first.population] == [ind.variables for ind in second.population]
     assert len(first.first_front) > 0
+
+
+@pytest.mark.parametrize('values', [[], [1.0], [1.0, 2.0, 3.0], [float('nan'), 0.0], [0.0, float('inf')]])
+def test_invalid_objective_vectors_are_rejected(values):
+    with pytest.raises(ValueError):
+        nsga2(lambda x: values, 1, 2, [(0.0, 1.0)], population_size=4, generations=0, seed=1)
+
+
+@pytest.mark.parametrize('options', [{'crossover_probability': -0.1}, {'mutation_probability': 1.1}, {'crossover_eta': -1}, {'mutation_eta': float('inf')}])
+def test_invalid_operator_settings_are_rejected(options):
+    with pytest.raises(ValueError):
+        nsga2(toy_objectives, 1, 2, [(0.0, 1.0)], population_size=4, generations=0, **options)
+
+
+def test_odd_population_size_and_three_objectives():
+    result = nsga2(lambda x: [x[0] ** 2, (x[0] - 1) ** 2, (x[0] - 0.5) ** 2], 1, 3, [(0.0, 1.0)], population_size=9, generations=3, seed=5)
+    assert len(result.population) == 9
+    assert len(result.history) == 4
+    assert all(len(ind.objectives) == 3 for ind in result.population)
